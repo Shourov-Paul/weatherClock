@@ -3,15 +3,16 @@
 #include <Adafruit_AHTX0.h>
 #include <Adafruit_GFX.h>
 #include <Adafruit_SSD1306.h>
+#include <ESP8266WiFi.h> // Changed from WiFi.h to ESP8266WiFi.h
 #include <NTPClient.h>
 #include <TimeLib.h>
-#include <ESP8266WiFi.h> // Changed from WiFi.h to ESP8266WiFi.h
-#include <WiFiUdp.h>     // Required for NTPClient on ESP8266
+#include <WiFiUdp.h> // Required for NTPClient on ESP8266
 #include <Wire.h>
 
 // --- USER CONFIGURATION ---
-const char *ssid = "Takla";       // *** REPLACE WITH YOUR WIFI NAME ***
-const char *password ="0162988Aa"; // *** REPLACE WITH YOUR WIFI PASSWORD ***
+const char *ssid = "YOUR WIFI NAME"; // *** REPLACE WITH YOUR WIFI NAME ***
+const char *password =
+    "YOUR WIFI PASSWORD"; // *** REPLACE WITH YOUR WIFI PASSWORD ***
 
 // Time offset in seconds. Based on your timezone (UTC+6)
 #define TIME_OFFSET_SECONDS 21600
@@ -40,7 +41,7 @@ void setup() {
 
   // Explicitly initialize I2C pins for ESP8266
   // SDA = D2 (GPIO4), SCL = D1 (GPIO5)
-  Wire.begin(4, 5); 
+  Wire.begin(4, 5);
 
   // Initialize Screen
   if (!display.begin(SSD1306_SWITCHCAPVCC, 0x3C)) { // Address 0x3C for 128x64
@@ -115,21 +116,24 @@ void updateOLED(bool wifiStatus, float temp, float humidity) {
 
   // --- 1. WiFi connection status dot (Top right corner) ---
   if (wifiStatus) {
-    display.fillCircle(120, 5, 2, SSD1306_WHITE); // Draw solid circle at (120, 5)
+    display.fillCircle(120, 5, 2,
+                       SSD1306_WHITE); // Draw solid circle at (120, 5)
   }
 
   // --- 2. Main Time (Size 3, 12:01 format, small PM/AM) ---
   time_t t = timeClient.getEpochTime();
-  
+
   int hour12 = hour(t) % 12;
-  if (hour12 == 0) hour12 = 12;
+  if (hour12 == 0)
+    hour12 = 12;
   bool isPM = (hour(t) >= 12);
-  
-  String timeStr = (hour12 < 10 ? "0" : "") + String(hour12) + ":" + (minute(t) < 10 ? "0" : "") + String(minute(t));
+
+  String timeStr = (hour12 < 10 ? "0" : "") + String(hour12) + ":" +
+                   (minute(t) < 10 ? "0" : "") + String(minute(t));
 
   display.setTextSize(3); // Large font
-  // Set position to center the time string. Length is 5. Width per char is 6*3=18. Total=5*18=90.
-  // Starting point X = (128-90)/2 = 19.
+  // Set position to center the time string. Length is 5. Width per char is
+  // 6*3=18. Total=5*18=90. Starting point X = (128-90)/2 = 19.
   display.setCursor(19, 15);
   display.print(timeStr);
 
@@ -139,11 +143,14 @@ void updateOLED(bool wifiStatus, float temp, float humidity) {
   display.print(isPM ? "PM" : "AM");
 
   // --- 3. Month, Date, Day (e.g., "Jan 01, Thus") ---
-  String dateStr = String(monthNames[month(t)-1]) + " " + (day(t) < 10 ? "0" : "") + String(day(t)) + ", " + String(dayNames[weekday(t)-1]);
+  String dateStr = String(monthNames[month(t) - 1]) + " " +
+                   (day(t) < 10 ? "0" : "") + String(day(t)) + ", " +
+                   String(dayNames[weekday(t) - 1]);
 
   display.setTextSize(1);
-  // Set position to center the date string. This varies, let's just make it look good.
-  // Average length is ~13 chars. Width=13*6=78. X center = (128-78)/2 = 25.
+  // Set position to center the date string. This varies, let's just make it
+  // look good. Average length is ~13 chars. Width=13*6=78. X center =
+  // (128-78)/2 = 25.
   display.setCursor(25, 40);
   display.print(dateStr);
 
@@ -154,13 +161,14 @@ void updateOLED(bool wifiStatus, float temp, float humidity) {
   display.setTextSize(1);
   display.setCursor(20, 52);
   display.print(temp, 1); // 1 decimal place for accuracy
-  display.print("\xF7"); // Character code for degree symbol
+  display.print("\xF7");  // Character code for degree symbol
   display.print("C");
 
   // Humidity (%)
   display.drawBitmap(73, 52, droplet_bmp, 8, 8, SSD1306_WHITE);
   display.setCursor(87, 52);
-  display.print(humidity, 0); // Humidity is often presented without decimal for ease.
+  display.print(humidity,
+                0); // Humidity is often presented without decimal for ease.
   display.print("%");
 
   display.display();
